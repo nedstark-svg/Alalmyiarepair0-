@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>قسم الصيانة - العالمية للهواتف النقالة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #f4f7fb;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* ============== Motion Graphics Animations ============== */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+    @keyframes floatReverse {
+      0%, 100% { transform: translateY(0px) translateX(0px); }
+      50% { transform: translateY(8px) translateX(-6px); }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes scanBeam {
+      0% { transform: translateY(0px); opacity: 0.2; }
+      50% { transform: translateY(68px); opacity: 1; }
+      100% { transform: translateY(0px); opacity: 0.2; }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.86); }
+      70% { transform: scale(1.03); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes checkDraw {
+      from { stroke-dashoffset: 60; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+      70% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    @keyframes bluePulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+
+    .anim-float { animation: floatSlow 4.5s ease-in-out infinite; }
+    .anim-float-rev { animation: floatReverse 5.5s ease-in-out infinite; }
+    .anim-spin { transform-origin: center; animation: spinSlow 9s linear infinite; }
+    .anim-scan { animation: scanBeam 2.8s ease-in-out infinite; }
+    .anim-fade-up { animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-pop { animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-check { stroke-dasharray: 60; stroke-dashoffset: 60; animation: checkDraw 0.6s ease-out 0.2s forwards; }
+    .btn-wa-pulse { animation: pulseRing 2.2s infinite; }
+    .step-pulse { animation: bluePulse 2s infinite; }
+
+    /* Receipt Perforated Cutouts */
+    .receipt-divider {
+      position: relative;
+      border-top: 2px dashed #cbd5e1;
+      margin: 18px -20px;
+    }
+    .receipt-divider::before,
+    .receipt-divider::after {
+      content: '';
+      position: absolute;
+      top: -11px;
+      width: 20px;
+      height: 20px;
+      background-color: #f4f7fb;
+      border-radius: 9999px;
+      border: 1px solid #e2e8f0;
+    }
+    .receipt-divider::before { right: -10px; }
+    .receipt-divider::after { left: -10px; }
+
+    /* Chip active state */
+    .chip-btn { transition: all 0.18s ease; }
+    .chip-btn:active { transform: scale(0.95); }
+    .chip-selected {
+      background-color: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #2563eb !important;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    /* Glass Header */
+    .glass-header {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: absolute; inset: 0; width: 100%; background: #fff; padding: 20px; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== الهيدر ==================== -->
+  <header class="glass-header border-b border-slate-200/80 sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div id="brand-trigger" class="flex items-center gap-2.5 cursor-pointer select-none">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/20 text-white font-black text-lg">
+          ع
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">العالمية للهواتف النقالة</h1>
+          <p class="text-[11px] text-blue-600 font-bold">مركز الصيانة الذكي</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="exit-admin-btn" onclick="exitAdmin()" class="hidden text-xs bg-slate-100 active:bg-slate-200 text-slate-700 px-2.5 py-2 rounded-xl font-bold">
+          واجهة العميل
+        </button>
+        <button id="logout-admin-btn" onclick="logoutAdmin()" class="hidden text-xs bg-red-50 active:bg-red-100 text-red-600 px-2.5 py-2 rounded-xl font-bold">
+          خروج
+        </button>
+        <a id="header-wa-btn" href="#" target="_blank" class="text-xs bg-emerald-600 active:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-bold shadow-sm shadow-emerald-600/20 flex items-center gap-1.5">
+          <span>واتساب الصيانة</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== واجهة العميل (الباركود) ==================== -->
+  <main id="customer-view" class="flex-1 max-w-xl w-full mx-auto px-4 pt-5 pb-10">
+
+    <!-- بطاقة الموشن جرافيك الترحيبية -->
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-700 text-white p-5 mb-5 shadow-lg shadow-blue-600/20 anim-fade-up">
+      <div class="absolute -top-10 -left-10 w-36 h-36 bg-white/10 rounded-full blur-2xl anim-float"></div>
+      <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-cyan-300/15 rounded-full blur-2xl anim-float-rev"></div>
+
+      <div class="relative z-10 flex items-center justify-between gap-3">
+        <div class="flex-1">
+          <span class="inline-block text-[10px] font-bold bg-white/15 backdrop-blur px-2.5 py-1 rounded-full mb-2">
+            ✨ خدمة التسليم السريع عبر الباركود
+          </span>
+          <h2 class="text-xl font-black leading-snug mb-1">سجّل جهازك للصيانة في ثوانٍ</h2>
+          <p class="text-xs text-blue-100 leading-relaxed">
+            أدخل بياناتك وتفاصيل العطل، واحصل فوراً على وصل إلكتروني يُرسل مباشرة لقسم الصيانة.
+          </p>
+        </div>
+
+        <!-- موشن جرافيك SVG للهاتف والفحص -->
+        <div class="w-24 h-24 shrink-0 anim-float">
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-xl">
+            <g class="anim-spin" style="transform-origin: 92px 30px;">
+              <circle cx="92" cy="30" r="12" stroke="#93C5FD" stroke-width="3" stroke-dasharray="4 3" opacity="0.8"/>
+              <circle cx="92" cy="30" r="5" fill="#DBEAFE" opacity="0.9"/>
+            </g>
+            <rect x="28" y="14" width="54" height="92" rx="12" fill="#0F172A" stroke="#93C5FD" stroke-width="2.5"/>
+            <rect x="33" y="21" width="44" height="78" rx="7" fill="#1E293B"/>
+            <rect x="47" y="24" width="16" height="3.5" rx="2" fill="#475569"/>
+            <circle cx="55" cy="56" r="14" fill="#2563EB" fill-opacity="0.25" stroke="#60A5FA" stroke-width="1.5"/>
+            <path d="M51 56L54 59L60 52" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="41" y="76" width="28" height="4" rx="2" fill="#334155"/>
+            <rect x="46" y="84" width="18" height="3.5" rx="1.75" fill="#475569"/>
+            <rect x="33" y="24" width="44" height="3" rx="1.5" fill="url(#beamGrad)" class="anim-scan"/>
+            <defs>
+              <linearGradient id="beamGrad" x1="33" y1="0" x2="77" y2="0" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38BDF8" stop-opacity="0"/>
+                <stop offset="0.5" stop-color="#38BDF8"/>
+                <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- التبويبات الرئيسية للعميل -->
+    <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-2 gap-1.5 mb-5 anim-fade-up" style="animation-delay: 0.06s;">
+      <button id="tab-register" onclick="switchCustomerTab('register')" class="py-2.5 rounded-xl text-sm font-extrabold transition-all bg-blue-600 text-white shadow-sm">
+        + تسجيل جهاز للصيانة
+      </button>
+      <button id="tab-track" onclick="switchCustomerTab('track')" class="py-2.5 rounded-xl text-sm font-extrabold transition-all text-slate-600 hover:bg-slate-50">
+        🔍 متابعة حالة جهازي
+      </button>
+    </div>
+
+    <!-- ========== قسم 1: نموذج تسجيل العميل لجهازه ========== -->
+    <section id="section-register" class="anim-fade-up" style="animation-delay: 0.1s;">
+      <div id="customer-form-card" class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5">
+        <form id="customer-repair-form" onsubmit="submitCustomerRepair(event)" class="space-y-4">
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1.5">الاسم الكامل *</label>
+              <input id="c-name" required type="text" placeholder="مثال: علي حسين"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1.5">رقم الواتساب *</label>
+              <input id="c-phone" required type="tel" dir="ltr" placeholder="077XXXXXXXX"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-right focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">شركة الهاتف (اختيار سريع)</label>
+            <div class="flex flex-wrap gap-1.5" id="brand-chips">
+              <button type="button" onclick="pickBrand(this, 'iPhone ')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">Apple iPhone</button>
+              <button type="button" onclick="pickBrand(this, 'Samsung ')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">Samsung</button>
+              <button type="button" onclick="pickBrand(this, 'Xiaomi ')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">Xiaomi</button>
+              <button type="button" onclick="pickBrand(this, 'Honor ')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">Honor</button>
+              <button type="button" onclick="pickBrand(this, 'Huawei ')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">Huawei</button>
+              <button type="button" onclick="pickBrand(this, 'Infinix / Tecno ')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">أخرى</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">نوع وموديل الجهاز *</label>
+            <input id="c-model" required type="text" placeholder="مثال: iPhone 14 Pro Max أو Samsung S24"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">نوع العطل (يمكنك اختيار أكثر من واحد)</label>
+            <div class="flex flex-wrap gap-1.5 mb-2" id="issue-chips">
+              <button type="button" onclick="toggleIssueChip(this, 'تبديل شاشة')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">📱 تبديل شاشة</button>
+              <button type="button" onclick="toggleIssueChip(this, 'تبديل بطارية')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">🔋 بطارية</button>
+              <button type="button" onclick="toggleIssueChip(this, 'عطل شحن / قاعدة شحن')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">⚡ شحن</button>
+              <button type="button" onclick="toggleIssueChip(this, 'سوفتوير / برمجة')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">⚙️ سوفتوير</button>
+              <button type="button" onclick="toggleIssueChip(this, 'سقوط في الماء')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">💧 سقوط بالماء</button>
+              <button type="button" onclick="toggleIssueChip(this, 'سماعة / مايك')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">🔊 صوت / مايك</button>
+              <button type="button" onclick="toggleIssueChip(this, 'فحص عام')" class="chip-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">🔍 فحص عام</button>
+            </div>
+            <input id="c-issue" required type="text" placeholder="اكتب تفاصيل العطل هنا..."
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">ملاحظات إضافية (اختياري)</label>
+            <textarea id="c-notes" rows="2" placeholder="مثلاً: لون الجهاز، وجود شريحة سيم، رمز القفل إن لزم، أو ملاحظة للفني..."
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"></textarea>
+          </div>
+
+          <button id="c-submit-btn" type="submit"
+            class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 active:scale-[0.99] text-white font-extrabold py-3.5 rounded-2xl text-base shadow-lg shadow-blue-600/25 transition">
+            تأكيد التسجيل وإصدار الوصل ←
+          </button>
+        </form>
+      </div>
+
+      <!-- ===== الوصل الإلكتروني التفاعلي بعد التسجيل ===== -->
+      <div id="customer-receipt-card" class="hidden anim-pop">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-lg p-5 overflow-hidden">
+          <div class="text-center mb-4">
+            <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 border-2 border-emerald-200 flex items-center justify-center mb-3">
+              <svg class="w-9 h-9 text-emerald-600" viewBox="0 0 36 36" fill="none">
+                <path d="M8 18.5L14.5 25L28 11" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="anim-check"/>
+              </svg>
+            </div>
+            <h3 class="text-lg font-black text-slate-900">تم استلام طلب الصيانة بنجاح!</h3>
+            <p class="text-xs text-slate-500 mt-0.5">احتفظ برقم الوصل، واضغط الزر الأخضر لإرساله لقسم الصيانة</p>
+          </div>
+
+          <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3.5 text-center mb-4">
+            <p class="text-[11px] font-bold text-blue-600">رقم الوصل الإلكتروني</p>
+            <p id="rec-ticket" class="text-3xl font-black font-mono text-blue-700 tracking-wider mt-0.5">#0000</p>
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <div class="space-y-2.5 text-sm">
+            <div class="flex justify-between gap-2"><span class="text-slate-500">العميل:</span><span id="rec-name" class="font-bold text-slate-900"></span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500">الهاتف:</span><span id="rec-phone" dir="ltr" class="font-bold text-slate-900"></span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500">الجهاز:</span><span id="rec-model" class="font-bold text-slate-900"></span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500">العطل:</span><span id="rec-issue" class="font-bold text-slate-900 text-left"></span></div>
+            <div id="rec-notes-row" class="hidden flex justify-between gap-2"><span class="text-slate-500">ملاحظات:</span><span id="rec-notes" class="font-medium text-slate-700 text-left"></span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500">التاريخ:</span><span id="rec-date" class="text-xs font-bold text-slate-600"></span></div>
+          </div>
+
+          <div class="mt-6 space-y-2.5">
+            <a id="rec-wa-btn" href="#" target="_blank"
+              class="btn-wa-pulse flex items-center justify-center gap-2 w-full bg-emerald-600 active:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-md">
+              <span>إرسال الوصل إلى واتساب قسم الصيانة 📲</span>
+            </a>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="printCurrentReceipt()" class="bg-slate-100 active:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
+                🖨️ طباعة / حفظ الوصل
+              </button>
+              <button onclick="resetCustomerForm()" class="bg-blue-50 active:bg-blue-100 text-blue-700 font-bold py-2.5 rounded-xl text-xs">
+                + تسجيل جهاز آخر
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== قسم 2: متابعة حالة الجهاز ========== -->
+    <section id="section-track" class="hidden anim-fade-up">
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 mb-4">
+        <h3 class="text-base font-extrabold text-slate-900 mb-1">استعلام عن حالة جهازك</h3>
+        <p class="text-xs text-slate-500 mb-4">أدخل رقم الوصل (مثال: 48215) أو رقم هاتفك المسجل.</p>
+        <div class="flex gap-2">
+          <input id="track-input" type="text" placeholder="رقم الوصل أو رقم الهاتف..."
+            onkeydown="if(event.key==='Enter') trackRepair()"
+            class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button onclick="trackRepair()" class="bg-blue-600 active:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl text-sm shadow-sm">
+            بحث
+          </button>
+        </div>
+      </div>
+      <div id="track-result" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== لوحة التحكم المخفية لقسم الصيانة ==================== -->
+  <main id="admin-view" class="hidden flex-1 max-w-3xl w-full mx-auto px-4 py-5 anim-fade-up">
+
+    <!-- شريط حالة الجلسة الآمنة -->
+    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl px-3.5 py-2.5 mb-4 flex items-center justify-between text-xs">
+      <div class="flex items-center gap-2 text-emerald-800 font-bold">
+        <span>🔐</span>
+        <span>دخول آمن: <span id="admin-email-badge" dir="ltr" class="font-mono"></span></span>
+      </div>
+      <span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold">محمي</span>
+    </div>
+
+    <!-- أزرار التحكم العليا -->
+    <div class="grid grid-cols-2 gap-2.5 mb-4">
+      <button onclick="openFormModal()" class="bg-blue-600 active:bg-blue-700 text-white font-extrabold py-3 rounded-2xl text-sm shadow-sm">
+        + استلام جهاز جديد
+      </button>
+      <button onclick="openQrModal()" class="bg-slate-900 active:bg-slate-800 text-white font-extrabold py-3 rounded-2xl text-sm shadow-sm">
+        📱 باركود المعرض للعملاء
+      </button>
+    </div>
+
+    <!-- الإحصائيات -->
+    <div class="grid grid-cols-3 gap-2.5 mb-4 text-center">
+      <div class="bg-white border border-slate-200 rounded-2xl p-3">
+        <p class="text-[11px] text-slate-500 font-bold">جديد / قيد العمل</p>
+        <p id="stat-working" class="text-xl font-black text-blue-600 mt-0.5">0</p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-3">
+        <p class="text-[11px] text-slate-500 font-bold">جاهز للاستلام</p>
+        <p id="stat-ready" class="text-xl font-black text-emerald-600 mt-0.5">0</p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-3">
+        <p class="text-[11px] text-slate-500 font-bold">تم التسليم</p>
+        <p id="stat-delivered" class="text-xl font-black text-slate-500 mt-0.5">0</p>
+      </div>
+    </div>
+
+    <!-- بحث وفلتر وتحديث -->
+    <div class="flex gap-2 mb-4">
+      <input id="admin-search" oninput="renderAdminList()" type="text" placeholder="بحث بالاسم، الهاتف، أو الجهاز..."
+        class="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      <select id="admin-filter" onchange="renderAdminList()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2.5 text-xs font-bold">
+        <option value="all">الكل</option>
+        <option value="received">تم الاستلام</option>
+        <option value="repairing">قيد الصيانة</option>
+        <option value="ready">جاهز</option>
+        <option value="delivered">مُسلّم</option>
+      </select>
+      <button onclick="refreshAdmin()" title="تحديث" class="bg-white border border-slate-300 active:bg-slate-100 px-3 rounded-xl text-sm">🔄</button>
+    </div>
+
+    <!-- قائمة الأجهزة -->
+    <div id="admin-list" class="space-y-3 pb-10"></div>
+  </main>
+
+  <!-- الفوتر -->
+  <footer class="border-t border-slate-200 bg-white py-3.5 px-4 mt-auto">
+    <div class="max-w-3xl mx-auto flex items-center justify-between text-xs text-slate-400">
+      <span>© العالمية للهواتف النقالة - قسم الصيانة</span>
+      <button onclick="handleAdminTrigger()" title="دخول الإدارة" class="text-slate-300 active:text-slate-600 p-1">⚙️</button>
+    </div>
+  </footer>
+
+  <!-- نافذة تسجيل الدخول الآمن (Supabase Auth) -->
+  <div id="auth-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl anim-pop">
+      <div class="flex items-center gap-2.5 mb-2">
+        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">🔐</div>
+        <div>
+          <h3 class="text-base font-black text-slate-900">دخول إدارة الصيانة</h3>
+          <p class="text-[11px] text-slate-500">تسجيل الدخول بحساب Supabase المعتمد</p>
+        </div>
+      </div>
+
+      <div id="auth-error" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold rounded-xl p-3 my-3"></div>
+
+      <form id="auth-form" onsubmit="loginAdmin(event)" class="space-y-3 mt-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">البريد الإلكتروني</label>
+          <input id="auth-email" required type="email" dir="ltr" placeholder="admin@example.com"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">كلمة المرور</label>
+          <input id="auth-password" required type="password" dir="ltr" placeholder="••••••••"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button id="auth-submit-btn" type="submit" class="flex-1 bg-blue-600 active:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-sm">
+            تسجيل الدخول
+          </button>
+          <button type="button" onclick="closeModal('auth-modal')" class="bg-slate-100 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة باركود المعرض للطباعة -->
+  <div id="qr-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center anim-pop">
+      <h3 class="text-lg font-black text-slate-900 mb-1">باركود استلام الصيانة</h3>
+      <p class="text-xs text-slate-500 mb-4">اطبع هذا الباركود وضعه على طاولة الاستقبال ليمسحه العميل بكاميرا هاتفه</p>
+      <div class="bg-slate-50 border-2 border-dashed border-blue-200 rounded-2xl p-4 inline-block mb-4">
+        <img id="shop-qr-img" src="" alt="QR Code" class="w-48 h-48 mx-auto rounded-lg" />
+      </div>
+      <p id="shop-qr-url" class="text-[11px] font-mono text-slate-400 break-all mb-4"></p>
+      <div class="flex gap-2">
+        <button onclick="printQrPoster()" class="flex-1 bg-blue-600 active:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-sm">🖨️ طباعة ملصق الباركود</button>
+        <button onclick="closeModal('qr-modal')" class="bg-slate-100 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة / تعديل جهاز (للإدارة) -->
+  <div id="form-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl my-6 anim-pop">
+      <h3 id="form-title" class="text-base font-extrabold mb-4">استلام جهاز جديد</h3>
+      <form id="repair-form" onsubmit="saveAdminRepair(event)" class="space-y-3">
+        <input type="hidden" id="edit-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">اسم الزبون *</label>
+          <input id="f-name" required type="text" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">رقم واتساب الزبون *</label>
+          <input id="f-phone" required type="tel" dir="ltr" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-right" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">نوع وموديل الهاتف *</label>
+          <input id="f-model" required type="text" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">العطل *</label>
+          <input id="f-issue" required type="text" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">التكلفة (د.ع)</label>
+            <input id="f-cost" type="number" min="0" step="1000" placeholder="0" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">الحالة</label>
+            <select id="f-status" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+              <option value="received">تم الاستلام</option>
+              <option value="repairing">قيد الصيانة</option>
+              <option value="ready">جاهز للاستلام</option>
+              <option value="delivered">تم التسليم</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظات الفني (تظهر للزبون)</label>
+          <input id="f-notes" type="text" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 bg-blue-600 active:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm">حفظ</button>
+          <button type="button" onclick="closeModal('form-modal')" class="flex-1 bg-slate-100 active:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl text-sm">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- تنبيه عائم (Toast) -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg"></div>
+
+  <!-- منطقة الطباعة -->
+  <div id="print-area" class="hidden"></div>
+
+  <script>
+    // ================== الإعدادات الأساسية ==================
+    const SUPABASE_URL      = 'https://zgvyrosgqflcllsrqifs.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_wycA6GUmQVhfCyyqpefZYg_YXbAdRZ1';
+    const SHOP_WHATSAPP     = '9647711210040';
+    const SHOP_NAME         = 'العالمية للهواتف النقالة';
+    // ========================================================
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const STATUS = {
+      received:  { label: 'تم الاستلام',   step: 1, color: 'bg-slate-100 text-slate-700',     next: 'repairing', nextLabel: 'بدء الصيانة' },
+      repairing: { label: 'قيد الصيانة',   step: 2, color: 'bg-blue-100 text-blue-700',       next: 'ready',     nextLabel: 'جعله جاهز' },
+      ready:     { label: 'جاهز للاستلام', step: 3, color: 'bg-emerald-100 text-emerald-700', next: 'delivered', nextLabel: 'تم التسليم' },
+      delivered: { label: 'تم التسليم',    step: 4, color: 'bg-slate-200 text-slate-500',     next: null,        nextLabel: null }
+    };
+
+    let repairs = [];
+    let lastReceipt = null;
+    let selectedIssues = new Set();
+
+    document.getElementById('header-wa-btn').href = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent('مرحباً، أود التواصل مع قسم صيانة الهواتف.')}`;
+
+    // 5 ضغطات على الشعار لفتح الإدارة
+    let taps = 0, tapTimer = null;
+    document.getElementById('brand-trigger').addEventListener('click', () => {
+      taps++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => taps = 0, 1500);
+      if (taps >= 5) { taps = 0; handleAdminTrigger(); }
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    const fmtCost = (n) => Number(n || 0) > 0 ? Number(n).toLocaleString('en-US') + ' د.ع' : 'يُحدد بعد الفحص';
+    const waPhone = (p) => { let c = (p || '').replace(/\D/g, ''); return c.startsWith('07') ? '964' + c.slice(1) : c; };
+    const genTicket = () => String(Math.floor(10000 + Math.random() * 90000));
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    // ================== المصادقة الآمنة عبر Supabase Auth ==================
+    async function handleAdminTrigger() {
+      const { data: { session } } = await db.auth.getSession();
+      if (session && session.user) {
+        enterAdminPanel(session.user.email);
+      } else {
+        openAuthModal();
+      }
+    }
+
+    function openAuthModal() {
+      document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('auth-password').value = '';
+      document.getElementById('auth-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('auth-email').focus(), 100);
+    }
+
+    async function loginAdmin(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const errBox = document.getElementById('auth-error');
+      const btn = document.getElementById('auth-submit-btn');
+
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'جاري التحقق...';
+
+      const { data, error } = await db.auth.signInWithPassword({ email, password });
+
+      btn.disabled = false;
+      btn.textContent = 'تسجيل الدخول';
+
+      if (error) {
+        errBox.textContent = error.message.includes('Invalid login')
+          ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
+          : 'فشل الدخول: ' + error.message;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      closeModal('auth-modal');
+      enterAdminPanel(data.user.email);
+      showToast('تم تسجيل الدخول بنجاح');
+    }
+
+    async function enterAdminPanel(email) {
+      document.getElementById('admin-email-badge').textContent = email || '';
+      document.getElementById('customer-view').classList.add('hidden');
+      document.getElementById('admin-view').classList.remove('hidden');
+      document.getElementById('exit-admin-btn').classList.remove('hidden');
+      document.getElementById('logout-admin-btn').classList.remove('hidden');
+      await refreshAdmin();
+    }
+
+    function exitAdmin() {
+      document.getElementById('admin-view').classList.add('hidden');
+      document.getElementById('exit-admin-btn').classList.add('hidden');
+      document.getElementById('logout-admin-btn').classList.add('hidden');
+      document.getElementById('customer-view').classList.remove('hidden');
+    }
+
+    async function logoutAdmin() {
+      await db.auth.signOut();
+      exitAdmin();
+      showToast('تم تسجيل الخروج بأمان');
+    }
+
+    // ================== تبديل تبويبات العميل ==================
+    function switchCustomerTab(tab) {
+      const isReg = tab === 'register';
+      document.getElementById('section-register').classList.toggle('hidden', !isReg);
+      document.getElementById('section-track').classList.toggle('hidden', isReg);
+
+      const btnReg = document.getElementById('tab-register');
+      const btnTrk = document.getElementById('tab-track');
+      if (isReg) {
+        btnReg.className = 'py-2.5 rounded-xl text-sm font-extrabold transition-all bg-blue-600 text-white shadow-sm';
+        btnTrk.className = 'py-2.5 rounded-xl text-sm font-extrabold transition-all text-slate-600 hover:bg-slate-50';
+      } else {
+        btnTrk.className = 'py-2.5 rounded-xl text-sm font-extrabold transition-all bg-blue-600 text-white shadow-sm';
+        btnReg.className = 'py-2.5 rounded-xl text-sm font-extrabold transition-all text-slate-600 hover:bg-slate-50';
+      }
+    }
+
+    function pickBrand(btn, prefix) {
+      document.querySelectorAll('#brand-chips button').forEach(b => b.classList.remove('chip-selected'));
+      btn.classList.add('chip-selected');
+      const input = document.getElementById('c-model');
+      input.value = prefix !== 'Infinix / Tecno ' ? prefix : '';
+      input.focus();
+    }
+
+    function toggleIssueChip(btn, text) {
+      if (selectedIssues.has(text)) {
+        selectedIssues.delete(text);
+        btn.classList.remove('chip-selected');
+      } else {
+        selectedIssues.add(text);
+        btn.classList.add('chip-selected');
+      }
+      document.getElementById('c-issue').value = Array.from(selectedIssues).join(' + ');
+    }
+
+    // ================== إرسال طلب العميل وإصدار الوصل ==================
+    async function submitCustomerRepair(e) {
+      e.preventDefault();
+      const btn = document.getElementById('c-submit-btn');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'جاري حفظ البيانات وإصدار الوصل...';
+
+      const payload = {
+        ticket_no: genTicket(),
+        customer_name: document.getElementById('c-name').value.trim(),
+        customer_phone: document.getElementById('c-phone').value.trim(),
+        device_model: document.getElementById('c-model').value.trim(),
+        issue: document.getElementById('c-issue').value.trim(),
+        notes: document.getElementById('c-notes').value.trim(),
+        status: 'received',
+        cost: 0,
+        updated_at: new Date().toISOString()
+      };
+
+      const { data, error } = await db.from('phone_repairs').insert([payload]).select().single();
+
+      btn.disabled = false;
+      btn.textContent = origText;
+
+      if (error) {
+        alert('تعذر حفظ الطلب: ' + error.message);
+        return;
+      }
+
+      lastReceipt = data || { ...payload, created_at: new Date().toISOString() };
+      showCustomerReceipt(lastReceipt);
+    }
+
+    function showCustomerReceipt(r) {
+      document.getElementById('customer-form-card').classList.add('hidden');
+      document.getElementById('customer-receipt-card').classList.remove('hidden');
+
+      document.getElementById('rec-ticket').textContent = '#' + r.ticket_no;
+      document.getElementById('rec-name').textContent = r.customer_name;
+      document.getElementById('rec-phone').textContent = r.customer_phone;
+      document.getElementById('rec-model').textContent = r.device_model;
+      document.getElementById('rec-issue').textContent = r.issue;
+      document.getElementById('rec-date').textContent = new Date(r.created_at || Date.now()).toLocaleString('ar-IQ');
+
+      if (r.notes) {
+        document.getElementById('rec-notes').textContent = r.notes;
+        document.getElementById('rec-notes-row').classList.remove('hidden');
+      } else {
+        document.getElementById('rec-notes-row').classList.add('hidden');
+      }
+
+      const waText =
+        `🧾 *وصل استلام صيانة - ${SHOP_NAME}*\n` +
+        `━━━━━━━━━━━━━━\n` +
+        `🔢 *رقم الوصل:* #${r.ticket_no}\n` +
+        `👤 *الاسم:* ${r.customer_name}\n` +
+        `📞 *الهاتف:* ${r.customer_phone}\n` +
+        `📱 *الجهاز:* ${r.device_model}\n` +
+        `🔧 *العطل:* ${r.issue}\n` +
+        (r.notes ? `📝 *ملاحظات:* ${r.notes}\n` : '') +
+        `━━━━━━━━━━━━━━\n` +
+        `أرسلت هذا الوصل لتسليم جهازي لقسم الصيانة.`;
+
+      document.getElementById('rec-wa-btn').href = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(waText)}`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetCustomerForm() {
+      document.getElementById('customer-repair-form').reset();
+      selectedIssues.clear();
+      document.querySelectorAll('#brand-chips button, #issue-chips button').forEach(b => b.classList.remove('chip-selected'));
+      document.getElementById('customer-receipt-card').classList.add('hidden');
+      document.getElementById('customer-form-card').classList.remove('hidden');
+    }
+
+    function printCurrentReceipt() {
+      if (lastReceipt) renderAndPrintTicket(lastReceipt);
+    }
+
+    // ================== تتبع حالة الجهاز ==================
+    async function loadRepairs() {
+      const { data, error } = await db.from('phone_repairs').select('*').order('created_at', { ascending: false });
+      if (error) {
+        alert('خطأ في الاتصال بقاعدة البيانات: ' + error.message);
+        return [];
+      }
+      repairs = data || [];
+      return repairs;
+    }
+
+    async function trackRepair() {
+      const q = document.getElementById('track-input').value.trim().toLowerCase().replace(/^#/, '');
+      const box = document.getElementById('track-result');
+      if (!q) return;
+
+      box.innerHTML = `<div class="text-center py-6 text-sm text-slate-400">جاري البحث عن جهازك...</div>`;
+      await loadRepairs();
+
+      const cleanQ = q.replace(/\D/g, '');
+      const found = repairs.filter(r =>
+        (r.ticket_no && r.ticket_no.toLowerCase().includes(q)) ||
+        (cleanQ.length >= 6 && r.customer_phone && r.customer_phone.replace(/\D/g, '').endsWith(cleanQ))
+      );
+
+      if (!found.length) {
+        box.innerHTML = `<div class="bg-white border border-slate-200 rounded-3xl p-6 text-center text-sm text-slate-600 anim-pop">لم نجد جهازاً بهذا الرقم، تأكد من رقم الوصل أو رقم الهاتف.</div>`;
+        return;
+      }
+
+      box.innerHTML = found.map(r => {
+        const st = STATUS[r.status] || STATUS.received;
+        const steps = ['الاستلام', 'الصيانة', 'جاهز', 'مُسلّم'];
+        const waMsg = encodeURIComponent(`مرحباً، أستفسر عن جهازي (${r.device_model}) وصل رقم #${r.ticket_no}`);
+        return `
+          <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm anim-pop">
+            <div class="flex items-start justify-between gap-2 mb-4">
+              <div>
+                <span class="text-xs font-mono font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">وصل #${r.ticket_no}</span>
+                <h3 class="text-lg font-black text-slate-900 mt-2">${r.device_model}</h3>
+                <p class="text-xs text-slate-500">${r.customer_name}</p>
+              </div>
+              <span class="text-xs font-bold px-3 py-1.5 rounded-full ${st.color}">${st.label}</span>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2 my-5">
+              ${steps.map((title, i) => {
+                const n = i + 1;
+                const bar = st.step > n ? 'bg-emerald-500' : (st.step === n ? 'bg-blue-600 step-pulse' : 'bg-slate-200');
+                return `<div class="text-center"><div class="h-2.5 rounded-full ${bar} mb-1.5 transition-all"></div><span class="text-[11px] font-bold text-slate-600">${title}</span></div>`;
+              }).join('')}
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl p-3.5 space-y-2 text-sm">
+              <div class="flex justify-between"><span class="text-slate-500">العطل:</span><span class="font-bold">${r.issue}</span></div>
+              <div class="flex justify-between"><span class="text-slate-500">التكلفة:</span><span class="font-extrabold text-blue-700">${fmtCost(r.cost)}</span></div>
+              ${r.notes ? `<div class="pt-2 border-t border-slate-200 text-xs text-slate-700"><b>ملاحظة:</b> ${r.notes}</div>` : ''}
+            </div>
+
+            <a href="https://wa.me/${SHOP_WHATSAPP}?text=${waMsg}" target="_blank"
+              class="mt-4 block w-full text-center bg-emerald-600 active:bg-emerald-700 text-white font-bold py-3 rounded-2xl text-sm">
+              تواصل معنا عبر واتساب
+            </a>
+          </div>`;
+      }).join('');
+    }
+
+    // ================== عمليات لوحة التحكم (للأدمن المسجل فقط) ==================
+    async function refreshAdmin() {
+      await loadRepairs();
+      renderAdminList();
+    }
+
+    function renderAdminList() {
+      const q = document.getElementById('admin-search').value.trim().toLowerCase();
+      const f = document.getElementById('admin-filter').value;
+
+      document.getElementById('stat-working').textContent = repairs.filter(r => r.status === 'received' || r.status === 'repairing').length;
+      document.getElementById('stat-ready').textContent = repairs.filter(r => r.status === 'ready').length;
+      document.getElementById('stat-delivered').textContent = repairs.filter(r => r.status === 'delivered').length;
+
+      const list = repairs.filter(r => {
+        const matchF = f === 'all' || r.status === f;
+        const txt = `${r.ticket_no} ${r.customer_name} ${r.customer_phone} ${r.device_model} ${r.issue}`.toLowerCase();
+        return matchF && txt.includes(q);
+      });
+
+      const box = document.getElementById('admin-list');
+      if (!list.length) {
+        box.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-400">لا توجد أجهزة حالياً.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(r => {
+        const st = STATUS[r.status] || STATUS.received;
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">#${r.ticket_no}</span>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${st.color}">${st.label}</span>
+                </div>
+                <h4 class="font-extrabold text-slate-900 mt-1.5">${r.device_model}</h4>
+                <p class="text-xs text-slate-500">${r.issue}</p>
+                <p class="text-xs text-slate-600 mt-1"><b>${r.customer_name}</b> • <span dir="ltr">${r.customer_phone}</span></p>
+              </div>
+              <div class="text-left shrink-0">
+                <p class="text-sm font-extrabold text-blue-700">${fmtCost(r.cost)}</p>
+              </div>
+            </div>
+
+            ${r.notes ? `<p class="text-xs bg-slate-50 text-slate-600 rounded-xl p-2.5 mb-3">📝 ${r.notes}</p>` : ''}
+
+            <div class="flex flex-wrap gap-1.5 pt-2.5 border-t border-slate-100">
+              ${st.next ? `<button onclick="setStatus(${r.id}, '${st.next}')" class="text-xs bg-blue-600 active:bg-blue-700 text-white font-bold px-3 py-2 rounded-xl">${st.nextLabel} ←</button>` : ''}
+              <button onclick="sendWA(${r.id})" class="text-xs bg-emerald-50 active:bg-emerald-100 text-emerald-700 font-bold px-3 py-2 rounded-xl">واتساب</button>
+              <button onclick="printAdminTicket(${r.id})" class="text-xs bg-slate-100 active:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl">وصل</button>
+              <button onclick="openFormModal(${r.id})" class="text-xs bg-slate-100 active:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl">تعديل</button>
+              <button onclick="delRepair(${r.id})" class="text-xs bg-red-50 active:bg-red-100 text-red-600 font-bold px-3 py-2 rounded-xl mr-auto">حذف</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openFormModal(id = null) {
+      document.getElementById('repair-form').reset();
+      document.getElementById('edit-id').value = id || '';
+      document.getElementById('form-title').textContent = id ? 'تعديل بيانات الجهاز' : 'استلام جهاز جديد';
+      if (id) {
+        const r = repairs.find(x => x.id == id);
+        if (r) {
+          document.getElementById('f-name').value = r.customer_name;
+          document.getElementById('f-phone').value = r.customer_phone;
+          document.getElementById('f-model').value = r.device_model;
+          document.getElementById('f-issue').value = r.issue;
+          document.getElementById('f-cost').value = r.cost || '';
+          document.getElementById('f-status').value = r.status;
+          document.getElementById('f-notes').value = r.notes || '';
+        }
+      }
+      document.getElementById('form-modal').classList.remove('hidden');
+    }
+
+    async function saveAdminRepair(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      const item = {
+        customer_name: document.getElementById('f-name').value.trim(),
+        customer_phone: document.getElementById('f-phone').value.trim(),
+        device_model: document.getElementById('f-model').value.trim(),
+        issue: document.getElementById('f-issue').value.trim(),
+        cost: Number(document.getElementById('f-cost').value) || 0,
+        status: document.getElementById('f-status').value,
+        notes: document.getElementById('f-notes').value.trim(),
+        updated_at: new Date().toISOString()
+      };
+
+      if (id) {
+        const { error } = await db.from('phone_repairs').update(item).eq('id', id);
+        if (error) return alert('خطأ في التعديل (تأكد من تسجيل الدخول): ' + error.message);
+      } else {
+        item.ticket_no = genTicket();
+        const { error } = await db.from('phone_repairs').insert([item]);
+        if (error) return alert('خطأ في الإضافة: ' + error.message);
+      }
+
+      closeModal('form-modal');
+      await loadRepairs();
+      renderAdminList();
+      showToast('تم الحفظ بنجاح');
+    }
+
+    async function setStatus(id, newStatus) {
+      const { error } = await db.from('phone_repairs').update({ status: newStatus, updated_at: new Date().toISOString() }).eq('id', id);
+      if (error) return alert('خطأ في التحديث: ' + error.message);
+      await loadRepairs();
+      renderAdminList();
+      showToast('تم تحديث الحالة');
+    }
+
+    async function delRepair(id) {
+      if (!confirm('هل أنت متأكد من حذف هذا السجل؟')) return;
+      const { error } = await db.from('phone_repairs').delete().eq('id', id);
+      if (error) return alert('خطأ في الحذف: ' + error.message);
+      await loadRepairs();
+      renderAdminList();
+      showToast('تم الحذف');
+    }
+
+    function sendWA(id) {
+      const r = repairs.find(x => x.id == id);
+      if (!r) return;
+      const st = STATUS[r.status]?.label || r.status;
+      const msg = `مرحباً ${r.customer_name}،\nتحديث بخصوص جهازك (${r.device_model}) - وصل #${r.ticket_no}\nالحالة الحالية: ${st}\nالتكلفة: ${fmtCost(r.cost)}\n${r.notes ? 'ملاحظة: ' + r.notes + '\n' : ''}${SHOP_NAME}`;
+      window.open(`https://wa.me/${waPhone(r.customer_phone)}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    // ================== باركود المعرض للطباعة ==================
+    function getSiteUrl() {
+      return window.location.origin + window.location.pathname;
+    }
+
+    function openQrModal() {
+      const url = getSiteUrl();
+      document.getElementById('shop-qr-url').textContent = url;
+      document.getElementById('shop-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=${encodeURIComponent(url)}`;
+      document.getElementById('qr-modal').classList.remove('hidden');
+    }
+
+    function printQrPoster() {
+      const url = getSiteUrl();
+      const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=12&data=${encodeURIComponent(url)}`;
+      const area = document.getElementById('print-area');
+      area.classList.remove('hidden');
+      area.innerHTML = `
+        <div style="max-width:440px;margin:20px auto;border:3px solid #2563eb;border-radius:24px;padding:30px;text-align:center;font-family:Tajawal,sans-serif;">
+          <h1 style="font-size:24px;font-weight:900;color:#0f172a;margin:0 0 6px;">${SHOP_NAME}</h1>
+          <p style="font-size:15px;font-weight:700;color:#2563eb;margin:0 0 20px;">قسم صيانة الهواتف</p>
+          <p style="font-size:16px;font-weight:800;color:#1e293b;margin:0 0 16px;">امسح الباركود لتسجيل جهازك أو متابعة الصيانة</p>
+          <img src="${qrSrc}" style="width:260px;height:260px;margin:0 auto 16px;display:block;border:1px solid #e2e8f0;border-radius:16px;padding:8px;" />
+          <p style="font-size:12px;color:#64748b;margin:0;">افتح كاميرا الهاتف ووجهها نحو الباركود لإصدار وصلك الإلكتروني فوراً</p>
+        </div>`;
+      setTimeout(() => { window.print(); area.classList.add('hidden'); }, 300);
+    }
+
+    // ================== طباعة الوصل ==================
+    function printAdminTicket(id) {
+      const r = repairs.find(x => x.id == id);
+      if (r) renderAndPrintTicket(r);
+    }
+
+    function renderAndPrintTicket(r) {
+      const area = document.getElementById('print-area');
+      area.classList.remove('hidden');
+      area.innerHTML = `
+        <div style="max-width:360px;margin:auto;border:1px solid #cbd5e1;padding:20px;border-radius:16px;font-family:Tajawal,sans-serif;">
+          <h2 style="text-align:center;font-weight:900;font-size:18px;margin:0 0 4px;">${SHOP_NAME}</h2>
+          <p style="text-align:center;font-size:12px;color:#2563eb;font-weight:700;margin:0 0 14px;">وصل استلام صيانة</p>
+          <hr style="margin-bottom:12px;border-style:dashed;">
+          <p style="font-size:14px;margin:6px 0;"><b>رقم الوصل:</b> #${r.ticket_no}</p>
+          <p style="font-size:13px;margin:6px 0;"><b>التاريخ:</b> ${new Date(r.created_at || Date.now()).toLocaleString('ar-IQ')}</p>
+          <p style="font-size:13px;margin:6px 0;"><b>العميل:</b> ${r.customer_name}</p>
+          <p style="font-size:13px;margin:6px 0;"><b>الهاتف:</b> ${r.customer_phone}</p>
+          <p style="font-size:13px;margin:6px 0;"><b>الجهاز:</b> ${r.device_model}</p>
+          <p style="font-size:13px;margin:6px 0;"><b>العطل:</b> ${r.issue}</p>
+          <p style="font-size:13px;margin:6px 0;"><b>التكلفة:</b> ${fmtCost(r.cost)}</p>
+          ${r.notes ? `<p style="font-size:12px;margin:6px 0;"><b>ملاحظات:</b> ${r.notes}</p>` : ''}
+          <hr style="margin:14px 0;border-style:dashed;">
+          <p style="font-size:11px;color:#64748b;text-align:center;">احتفظ بهذا الوصل لمتابعة حالة جهازك من الموقع.</p>
+        </div>`;
+      window.print();
+      area.classList.add('hidden');
+    }
+  </script>
+</body>
+</html>

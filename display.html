@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>شاشة العرض - قسم الصيانة | العالمية للهواتف النقالة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Tajawal', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+
+    /* ============== Motion Graphics ============== */
+    @keyframes bgOrb1 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(40px, 30px) scale(1.12); }
+    }
+    @keyframes bgOrb2 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-45px, -25px) scale(1.15); }
+    }
+    @keyframes slideInCard {
+      0% { opacity: 0; transform: translateY(24px) scale(0.95); }
+      70% { transform: translateY(-4px) scale(1.01); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes newGlowBlue {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55); border-color: rgba(96, 165, 250, 0.9); }
+      50% { box-shadow: 0 0 28px 6px rgba(59, 130, 246, 0.35); border-color: rgba(147, 197, 253, 1); }
+    }
+    @keyframes newGlowGreen {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); border-color: rgba(52, 211, 153, 0.9); }
+      50% { box-shadow: 0 0 28px 6px rgba(16, 185, 129, 0.35); border-color: rgba(110, 231, 183, 1); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.5); opacity: 0.4; }
+    }
+    @keyframes tickerMove {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    @keyframes bannerPop {
+      0% { opacity: 0; transform: translate(-50%, -30px) scale(0.9); }
+      15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -20px) scale(0.95); }
+    }
+
+    .orb-1 { animation: bgOrb1 14s ease-in-out infinite; }
+    .orb-2 { animation: bgOrb2 18s ease-in-out infinite; }
+    .card-enter { animation: slideInCard 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .glow-blue { animation: newGlowBlue 2.4s ease-in-out infinite; }
+    .glow-green { animation: newGlowGreen 2.4s ease-in-out infinite; }
+    .live-dot { animation: pulseDot 1.8s ease-in-out infinite; }
+    .alert-banner { animation: bannerPop 5.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Custom subtle scrollbar for overflow lists */
+    .queue-scroll::-webkit-scrollbar { width: 6px; }
+    .queue-scroll::-webkit-scrollbar-track { background: transparent; }
+    .queue-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 999px; }
+
+    /* Glass panels */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    /* Ticker */
+    .ticker-wrap { overflow: hidden; white-space: nowrap; }
+    .ticker-content {
+      display: inline-block;
+      padding-left: 100%;
+      animation: tickerMove 28s linear infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen relative select-none">
+
+  <!-- خلفية الموشن جرافيك الضوئية -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+    <div class="orb-1 absolute -top-24 -right-24 w-[420px] h-[420px] rounded-full bg-blue-600/20 blur-[110px]"></div>
+    <div class="orb-2 absolute -bottom-24 -left-24 w-[460px] h-[460px] rounded-full bg-emerald-500/15 blur-[120px]"></div>
+    <div class="absolute inset-0 opacity-[0.03]" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 28px 28px;"></div>
+  </div>
+
+  <!-- إشعار منبثق كبير عند دخول عميل جديد أو جهوزية جهاز -->
+  <div id="call-banner" class="hidden fixed top-24 left-1/2 z-50 w-[90%] max-w-2xl"></div>
+
+  <!-- ==================== الهيدر العلوي للشاشة ==================== -->
+  <header class="relative z-20 glass-panel border-b border-slate-800/80 px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30 text-white font-black text-2xl">
+        ع
+      </div>
+      <div>
+        <h1 class="text-2xl lg:text-3xl font-black tracking-tight text-white">العالمية للهواتف النقالة</h1>
+        <div class="flex items-center gap-2 mt-0.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
+          <p class="text-sm lg:text-base text-blue-300 font-bold">شاشة الانتظار المباشرة — قسم الصيانة</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- الساعة والأزرار -->
+    <div class="flex items-center gap-4">
+      <div class="text-left hidden sm:block">
+        <div id="live-clock" class="text-3xl lg:text-4xl font-black font-mono text-white leading-none tracking-wider">00:00</div>
+        <div id="live-date" class="text-xs lg:text-sm text-slate-400 font-bold mt-1"></div>
+      </div>
+
+      <div class="flex items-center gap-2 border-r border-slate-700/80 pr-4">
+        <button id="sound-btn" onclick="toggleSound()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 transition">
+          🔇 تفعيل الصوت
+        </button>
+        <button onclick="toggleFullscreen()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 transition">
+          ⛶ ملء الشاشة
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== المحتوى الرئيسي: عمودان (استلام | تسليم) ==================== -->
+  <main class="relative z-10 flex-1 grid grid-cols-1 md:grid-cols-2 gap-5 p-5 overflow-hidden">
+
+    <!-- عمود 1: قائمة الاستلام (العملاء المسجلين عبر الباركود بانتظار النداء) -->
+    <section class="glass-panel rounded-3xl flex flex-col overflow-hidden border-t-4 border-t-blue-500 shadow-2xl">
+      <div class="px-6 py-4 bg-blue-500/10 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-2xl">
+            📥
+          </div>
+          <div>
+            <h2 class="text-2xl lg:text-3xl font-black text-blue-400">استلام الأجهزة</h2>
+            <p class="text-xs lg:text-sm text-slate-400 font-bold">يرجى التوجه لموظف الاستلام عند النداء</p>
+          </div>
+        </div>
+        <div class="bg-blue-500/20 border border-blue-400/30 px-4 py-1.5 rounded-2xl text-center">
+          <span class="block text-[10px] text-blue-300 font-bold">بالانتظار</span>
+          <span id="count-receive" class="text-2xl font-black text-white leading-none">0</span>
+        </div>
+      </div>
+
+      <div id="list-receive" class="flex-1 p-5 space-y-3.5 overflow-y-auto queue-scroll">
+        <!-- تملأ تلقائياً من Supabase -->
+      </div>
+    </section>
+
+    <!-- عمود 2: قائمة التسليم (الأجهزة الجاهزة للاستلام من قبل العميل) -->
+    <section class="glass-panel rounded-3xl flex flex-col overflow-hidden border-t-4 border-t-emerald-500 shadow-2xl">
+      <div class="px-6 py-4 bg-emerald-500/10 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-2xl">
+            ✅
+          </div>
+          <div>
+            <h2 class="text-2xl lg:text-3xl font-black text-emerald-400">تسليم الأجهزة (جاهز)</h2>
+            <p class="text-xs lg:text-sm text-slate-400 font-bold">أجهزتكم جاهزة — يرجى إبراز رقم الوصل</p>
+          </div>
+        </div>
+        <div class="bg-emerald-500/20 border border-emerald-400/30 px-4 py-1.5 rounded-2xl text-center">
+          <span class="block text-[10px] text-emerald-300 font-bold">جاهز</span>
+          <span id="count-ready" class="text-2xl font-black text-white leading-none">0</span>
+        </div>
+      </div>
+
+      <div id="list-ready" class="flex-1 p-5 space-y-3.5 overflow-y-auto queue-scroll">
+        <!-- تملأ تلقائياً من Supabase -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== الشريط المتحرك السفلي ==================== -->
+  <footer class="relative z-20 bg-slate-950/90 border-t border-slate-800/90 py-3 px-6 flex items-center gap-4">
+    <span class="shrink-0 bg-blue-600 text-white text-xs font-black px-3 py-1 rounded-lg">تنويه</span>
+    <div class="ticker-wrap flex-1 text-sm lg:text-base font-bold text-slate-300">
+      <div class="ticker-content">
+        أهلاً بكم في مركز صيانة العالمية للهواتف النقالة ✨ — لتسريع خدمتك، امسح الباركود الموجود في الاستقبال وسجّل بياناتك ليظهر اسمك فوراً على الشاشة 📱 — يرجى الاحتفاظ برقم الوصل عند الاستلام والتسليم — نتمنى لكم وقتاً طيباً 🌟
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ================== إعدادات Supabase (نفس المشروع) ==================
+    const SUPABASE_URL      = 'https://zgvyrosgqflcllsrqifs.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_wycA6GUmQVhfCyyqpefZYg_YXbAdRZ1';
+    // ====================================================================
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let soundEnabled = false;
+    let knownReceivedIds = new Set();
+    let knownReadyIds = new Set();
+    let isFirstLoad = true;
+
+    // ================== الساعة والتاريخ المباشر ==================
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = now.toLocaleTimeString('en-US', {
+        hour: '2-digit', minute: '2-digit', hour12: true
+      }).replace('AM', 'ص').replace('PM', 'م');
+      document.getElementById('live-date').textContent = now.toLocaleDateString('ar-IQ', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // ================== الصوت وملء الشاشة ==================
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('sound-btn');
+      btn.textContent = soundEnabled ? '🔊 الصوت مفعل' : '🔇 تفعيل الصوت';
+      btn.className = soundEnabled
+        ? 'px-3.5 py-2.5 rounded-xl bg-emerald-600/20 text-xs font-bold text-emerald-300 border border-emerald-500/40 transition'
+        : 'px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 transition';
+      if (soundEnabled) playChime('receive');
+    }
+
+    function playChime(type) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = type === 'ready' ? [523.25, 659.25, 783.99] : [587.33, 880];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.48);
+        });
+      } catch (e) {}
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // ================== إشعار النداء المنبثق ==================
+    let bannerTimer = null;
+    function showCallBanner(name, ticket, type) {
+      const el = document.getElementById('call-banner');
+      const isReady = type === 'ready';
+      el.className = 'fixed top-24 left-1/2 z-50 w-[90%] max-w-2xl alert-banner';
+      el.innerHTML = `
+        <div class="rounded-3xl p-5 shadow-2xl border-2 flex items-center justify-between gap-4 ${
+          isReady
+            ? 'bg-emerald-950/95 border-emerald-400 text-white'
+            : 'bg-blue-950/95 border-blue-400 text-white'
+        }">
+          <div class="flex items-center gap-4">
+            <div class="text-4xl">${isReady ? '🎉' : '📢'}</div>
+            <div>
+              <p class="text-sm font-bold ${isReady ? 'text-emerald-300' : 'text-blue-300'}">
+                ${isReady ? 'جهاز جاهز للتسليم الآن' : 'عميل جديد في قائمة الاستلام'}
+              </p>
+              <p class="text-3xl font-black mt-0.5">${name}</p>
+            </div>
+          </div>
+          <span class="text-2xl font-mono font-black px-4 py-2 rounded-2xl ${
+            isReady ? 'bg-emerald-500/20 text-emerald-300' : 'bg-blue-500/20 text-blue-300'
+          }">#${ticket}</span>
+        </div>`;
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => el.classList.add('hidden'), 5600);
+    }
+
+    // ================== جلب وعرض البيانات ==================
+    async function fetchQueue() {
+      const { data, error } = await db
+        .from('phone_repairs')
+        .select('id, ticket_no, customer_name, status, created_at, updated_at')
+        .in('status', ['received', 'ready'])
+        .order('created_at', { ascending: true });
+
+      if (error || !data) return;
+
+      const receiveList = data.filter(r => r.status === 'received');
+      const readyList = data.filter(r => r.status === 'ready');
+
+      // كشف الإضافات الجديدة للتنبيه الصوتي والمرئي
+      if (!isFirstLoad) {
+        for (const r of receiveList) {
+          if (!knownReceivedIds.has(r.id)) {
+            playChime('receive');
+            showCallBanner(r.customer_name, r.ticket_no, 'receive');
+            break;
+          }
+        }
+        for (const r of readyList) {
+          if (!knownReadyIds.has(r.id)) {
+            playChime('ready');
+            showCallBanner(r.customer_name, r.ticket_no, 'ready');
+            break;
+          }
+        }
+      }
+
+      knownReceivedIds = new Set(receiveList.map(r => r.id));
+      knownReadyIds = new Set(readyList.map(r => r.id));
+      isFirstLoad = false;
+
+      renderColumn('list-receive', 'count-receive', receiveList, 'receive');
+      renderColumn('list-ready', 'count-ready', readyList, 'ready');
+    }
+
+    function renderColumn(containerId, countId, items, type) {
+      document.getElementById(countId).textContent = items.length;
+      const box = document.getElementById(containerId);
+
+      if (!items.length) {
+        box.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 opacity-60">
+            <div class="text-5xl mb-3">${type === 'receive' ? '📱' : '✨'}</div>
+            <p class="text-xl font-bold text-slate-400">
+              ${type === 'receive' ? 'لا يوجد عملاء بانتظار الاستلام حالياً' : 'لا توجد أجهزة جاهزة للتسليم حالياً'}
+            </p>
+          </div>`;
+        return;
+      }
+
+      box.innerHTML = items.map((r, idx) => {
+        const isFirst = idx === 0;
+        const cardStyle = type === 'receive'
+          ? (isFirst ? 'bg-blue-600/20 border-blue-400/70 glow-blue' : 'bg-slate-800/60 border-slate-700/70')
+          : (isFirst ? 'bg-emerald-600/20 border-emerald-400/70 glow-green' : 'bg-slate-800/60 border-slate-700/70');
+
+        const badgeStyle = type === 'receive'
+          ? 'bg-blue-500/20 text-blue-300 border-blue-400/30'
+          : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30';
+
+        return `
+          <div class="card-enter border rounded-2xl px-5 py-4 flex items-center justify-between gap-4 transition-all ${cardStyle}" style="animation-delay: ${idx * 0.05}s;">
+            <div class="flex items-center gap-4 min-w-0">
+              <span class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center font-black text-lg ${
+                isFirst
+                  ? (type === 'receive' ? 'bg-blue-500 text-white' : 'bg-emerald-500 text-white')
+                  : 'bg-slate-700/80 text-slate-300'
+              }">${idx + 1}</span>
+              <p class="text-2xl lg:text-3xl font-black text-white truncate">${r.customer_name}</p>
+            </div>
+            <span class="shrink-0 font-mono text-xl lg:text-2xl font-black px-3.5 py-1.5 rounded-xl border ${badgeStyle}">
+              #${r.ticket_no}
+            </span>
+          </div>`;
+      }).join('');
+    }
+
+    // ================== التحديث الفوري (Realtime + احتياطي كل 5 ثوانٍ) ==================
+    fetchQueue();
+    setInterval(fetchQueue, 5000);
+
+    db.channel('tv-queue-channel')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'phone_repairs' }, () => {
+        fetchQueue();
+      })
+      .subscribe();
+  </script>
+</body>
+</html>
